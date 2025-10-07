@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- <link rel="stylesheet" href="style.css"> -->
+  <title>Realistic Responsive Abacus</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f5f5f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #abacus-wrapper {
+      border: 8px solid #8b5e3c;
+      border-radius: 10px;
+      padding: 20px 10px;
+      background: #fff3e0;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    #abacus {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      position: relative;
+      min-width: 600px;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .rod {
+      width: 4px;
+      background-color: black;
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 0;
+    }
+
+    .divider {
+      height: 4px;
+      background: black;
+      width: 100%;
+      position: absolute;
+      top: 40%;
+      z-index: 1;
+    }
+
+    .upper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 40px;
+      transition: all 0.3s ease;
+    }
+
+    .lower {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 60px;
+      transition: all 0.3s ease;
+    }
+
+    .bead {
+      width: 28px;
+      height: 20px;
+      background: #f0a;
+      /* Purple base */
+      margin: 8px 0;
+      border-radius: 50% 50% 40% 40% / 60% 60% 40% 40%;
+      cursor: pointer;
+      transition: transform 0.3s ease, background 0.3s ease;
+      box-shadow: inset -3px -3px 6px rgba(0, 0, 0, 0.2),
+        inset 3px 3px 6px rgba(255, 255, 255, 0.3),
+        0 2px 4px rgba(0, 0, 0, 0.3);
+      transform-origin: center center;
+    }
+
+    .bead.active {
+      background: #4caf50;
+      /* green */
+      box-shadow: inset -2px -2px 4px rgba(0, 0, 0, 0.2),
+        inset 2px 2px 4px rgba(255, 255, 255, 0.3),
+        0 2px 6px rgba(0, 128, 0, 0.4);
+    }
+
+    .bead.active {
+      background: green;
+    }
+
+    #controls {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    #display {
+      font-size: 1.5em;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    input[type="number"] {
+      padding: 6px;
+      font-size: 1em;
+      width: 150px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    button {
+      padding: 8px 16px;
+      font-size: 1em;
+      border: none;
+      border-radius: 5px;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .submit-btn {
+      background-color: green;
+    }
+
+    .reset-btn {
+      background-color: red;
+    }
+
+    @media (max-width: 768px) {
+      .bead {
+        width: 20px;
+        height: 20px;
+        margin: 5px 0;
+      }
+
+      input[type="number"] {
+        width: 120px;
+      }
+
+      #abacus {
+        min-width: unset;
+      }
+    }
+  </style>
+
+</head>
+
+<body>
+
+  <div id="display">Value: <span id="value">0</span></div>
+
+  <div id="abacus-wrapper">
+    <div id="abacus"></div>
+  </div>
+
+  <div id="controls">
+    <input type="number" id="numberInput" placeholder="Enter number" min="0" />
+    <button class="submit-btn" onclick="setFromInput()">Submit</button>
+    <button class="reset-btn" onclick="resetAbacus()">Reset</button>
+  </div>
+
+  <script>
+
+    const abacus = document.getElementById("abacus");
+    const valueDisplay = document.getElementById("value");
+    const numberInput = document.getElementById("numberInput");
+
+    const columns = 8;
+    let state = Array(columns).fill(0);
+
+    function createColumn(colIndex) {
+      const column = document.createElement("div");
+      column.className = "column";
+
+      const rod = document.createElement("div");
+      rod.className = "rod";
+      column.appendChild(rod);
+
+      const upper = document.createElement("div");
+      upper.className = "upper";
+      const upperBead = document.createElement("div");
+      upperBead.className = "bead";
+      upperBead.onclick = () => toggleUpper(colIndex);
+      upper.appendChild(upperBead);
+
+      const divider = document.createElement("div");
+      divider.className = "divider";
+
+      const lower = document.createElement("div");
+      lower.className = "lower";
+      for (let i = 0; i < 4; i++) {
+        const bead = document.createElement("div");
+        bead.className = "bead";
+        bead.onclick = () => toggleLower(colIndex, i);
+        lower.appendChild(bead);
+      }
+
+      column.appendChild(upper);
+      column.appendChild(divider);
+      column.appendChild(lower);
+
+      abacus.appendChild(column);
+    }
+
+    function toggleUpper(index) {
+      state[index] = state[index] >= 5 ? state[index] - 5 : state[index] + 5;
+      updateView();
+    }
+
+    function toggleLower(index, beadIndex) {
+      const remainder = state[index] % 5;
+      if (remainder > beadIndex) {
+        state[index] -= (remainder - beadIndex);
+      } else {
+        state[index] += (beadIndex + 1 - remainder);
+      }
+      updateView();
+    }
+
+    function calculateValue() {
+      let value = 0;
+      for (let i = 0; i < columns; i++) {
+        value += state[i] * Math.pow(10, columns - i - 1);
+      }
+      return value;
+    }
+
+    function updateView() {
+      const columnsEl = abacus.children;
+      for (let i = 0; i < columns; i++) {
+        const column = columnsEl[i];
+        const upper = column.querySelector(".upper .bead");
+        const lowers = column.querySelectorAll(".lower .bead");
+
+        // Upper bead
+        if (state[i] >= 5) {
+          upper.style.transform = "translateY(20px) rotate(360deg)";
+          upper.classList.add("active");
+        } else {
+          upper.style.transform = "translateY(0) rotate(0deg)";
+          upper.classList.remove("active");
+        }
+
+        // Lower beads
+        const lowerCount = state[i] % 5;
+        lowers.forEach((b, j) => {
+          if (j < lowerCount) {
+            b.style.transform = "translateY(-20px) rotate(360deg)";
+            b.classList.add("active");
+          } else {
+            b.style.transform = "translateY(0) rotate(0deg)";
+            b.classList.remove("active");
+          }
+        });
+      }
+      valueDisplay.textContent = calculateValue();
+    }
+
+    function setFromInput() {
+      let num = parseInt(numberInput.value);
+      if (isNaN(num) || num < 0) return;
+      state = Array(columns).fill(0);
+      for (let i = columns - 1; i >= 0 && num > 0; i--) {
+        const digit = num % 10;
+        state[i] = digit;
+        num = Math.floor(num / 10);
+      }
+      updateView();
+    }
+
+    function resetAbacus() {
+      state = Array(columns).fill(0);
+      updateView();
+    }
+
+    // Init
+    for (let i = 0; i < columns; i++) createColumn(i);
+    updateView();
+
+  </script>
+</body>
+
+</html>,
