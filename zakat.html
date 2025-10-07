@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="bn">
+
+<head>
+  <meta charset="UTF-8">
+  <title>জাকাত ক্যালকুলেটর</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    .zakat-form {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 400px;
+      margin: auto;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .zakat-form input {
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 8px;
+      font-size: 1rem;
+    }
+
+    .zakat-form button,
+    .zakat-form .extra-btn {
+      padding: 10px;
+      background: green;
+      color: white;
+      border: none;
+      width: 100%;
+      cursor: pointer;
+      border-radius: 5px;
+      font-size: 1.1rem;
+      margin-top: 5px;
+    }
+
+    .zakat-form .extra-btn {
+      background: #007bff;
+    }
+
+    #zakatResult {
+      margin-top: 20px;
+      background: #e7f8e8;
+      padding: 15px;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="zakat-form">
+    <h2>জাকাত ক্যালকুলেটর</h2>
+    <form id="zakatForm">
+      <input type="text" name="name" placeholder="আপনার নাম" required />
+      <input type="number" name="age" placeholder="আপনার বয়স" min="1" max="120" required />
+      <input type="email" name="email" placeholder="আপনার ইমেইল" required />
+      <input type="number" name="cash" placeholder="নগদ অর্থ (৳)" />
+      <input type="number" name="gold" placeholder="সোনা (গ্রাম)" />
+      <input type="number" name="silver" placeholder="রূপা (গ্রাম)" />
+      <input type="number" name="business" placeholder="ব্যবসার মাল (৳)" />
+      <input type="number" name="receivables" placeholder="পাওনা টাকা (৳)" />
+      <input type="number" name="debt" placeholder="ঋণ (৳)" />
+      <button type="submit">হিসাব করুন</button>
+    </form>
+
+    <button id="printBtn" class="extra-btn" style="display:none;">প্রিন্ট করুন</button>
+    <button id="downloadPdf" class="extra-btn" style="display:none;">PDF ডাউনলোড</button>
+
+    <div id="zakatResult"></div>
+  </div>
+
+  <!-- jsPDF classic version -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.4.0/jspdf.umd.min.js"></script>
+
+  <script>
+    const form = document.getElementById('zakatForm');
+    const resultDiv = document.getElementById('zakatResult');
+    const printBtn = document.getElementById('printBtn');
+    const downloadPdfBtn = document.getElementById('downloadPdf');
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      const name = this.name.value.trim();
+      const age = parseInt(this.age.value);
+      const email = this.email.value.trim();
+
+      const cash = parseFloat(this.cash.value) || 0;
+      const gold = parseFloat(this.gold.value) || 0;
+      const silver = parseFloat(this.silver.value) || 0;
+      const business = parseFloat(this.business.value) || 0;
+      const receivables = parseFloat(this.receivables.value) || 0;
+      const debt = parseFloat(this.debt.value) || 0;
+
+      const goldRate = 8000;
+      const silverRate = 120;
+      const nisab = 612.36 * silverRate;
+
+      const goldValue = gold * goldRate;
+      const silverValue = silver * silverRate;
+
+      const totalAssets = cash + goldValue + silverValue + business + receivables;
+      const netAssets = totalAssets - debt;
+
+      let resultText = `নাম: ${name}\nবয়স: ${age}\nইমেইল: ${email}\n\n`;
+      resultText += `মোট সম্পদ: ৳${totalAssets.toFixed(2)}\nঋণ বাদে নিট সম্পদ: ৳${netAssets.toFixed(2)}\n`;
+
+      if (netAssets >= nisab) {
+        const zakat = netAssets * 0.025;
+        resultText += `\nজাকাত দিতে হবে: ৳${zakat.toFixed(2)}`;
+      } else {
+        resultText += `\nআপনি নেসাব পরিমাণের নিচে আছেন, জাকাত ফরজ নয়।`;
+      }
+
+      resultDiv.textContent = resultText;
+
+      printBtn.style.display = 'block';
+      downloadPdfBtn.style.display = 'block';
+    });
+
+    // প্রিন্ট
+    printBtn.addEventListener('click', () => {
+      const printContent = resultDiv.innerText;
+      const newWindow = window.open('', '', 'height=600,width=800');
+      newWindow.document.write('<pre>' + printContent + '</pre>');
+      newWindow.document.close();
+      newWindow.focus();
+      newWindow.print();
+      newWindow.close();
+    });
+
+    // PDF ডাউনলোড
+    downloadPdfBtn.addEventListener('click', async () => {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const content = resultDiv.textContent;
+
+      const lines = doc.splitTextToSize(content, 180);
+      doc.text(lines, 10, 10);
+      doc.save('zakat_report.pdf');
+    });
+  </script>
+
+</body>
+
+</html>
